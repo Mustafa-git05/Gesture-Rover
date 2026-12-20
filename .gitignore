@@ -1,0 +1,9 @@
+# STM32CubeIDE build output
+Debug/
+Release/
+
+# IDE workspace metadata
+.metadata/
+
+# macOS
+.DS_Store
