@@ -26,12 +26,10 @@ Point one finger and the rover drives forward. Two fingers, and it backs up. Rol
   </tr>
 </table>
 
-Watch the [full demo on YouTube](https://youtu.be/05DvYUkHrtA) (2 minutes).
-
 ## What it does
 
 - **Reads your hand** with a sensor on each finger and a motion sensor on the wrist.
-- **Drives wirelessly** by sending a command 20 times a second over ESP-NOW, with no router or phone needed.
+- **Drives wirelessly** using ESP-NOW communication from the glove's ESP32, 20 times a second. No router or phone needed.
 - **Stops at walls.** If something is closer than 20 cm, it refuses to go forward. You can still steer and reverse out.
 - **Stops if the signal drops.** After 300 ms without a command, it stops and straightens its wheels.
 - **Shows what it's doing** with a colour light, a driving tune and a warning beep.
@@ -55,11 +53,9 @@ Watch the [full demo on YouTube](https://youtu.be/05DvYUkHrtA) (2 minutes).
 
 ## How it works
 
-Three boards share the job. The glove reads your hand, a small radio board on the rover passes the commands on, and the STM32 makes every driving decision.
+Three boards share the job. The glove's ESP32 reads your hand and sends commands using ESP-NOW communication. A NodeMCU (ESP8266) on the rover receives them and passes them to the STM32, which makes every driving decision.
 
 ![Animation of commands travelling from the glove to the NodeMCU and on to the STM32](images/glove_to_nodemcu.webp)
-
-*Slowed down 8 times. At the end, the glove is switched off and the rover stops itself.*
 
 ![Block diagram of the glove and the rover](images/block_diagram.png)
 
@@ -69,9 +65,9 @@ The ESP32 reads all five fingers and the wrist angle every 20 ms.
 
 - **Fingers:** a hand shape only counts after 3 matching readings in a row, so passing through another shape doesn't trigger it.
 - **Wrist:** the gyroscope gives a fast response and the accelerometer keeps it from drifting. Turning starts past 20° and ends inside 12°, so the wheels don't flicker between the two.
-- **Radio:** the glove sends a command every 50 ms, even in neutral. Silence can then only mean one thing: the glove is gone.
+- **ESP-NOW communication:** the ESP32 sends a command every 50 ms, even in neutral. Silence can then only mean one thing: the glove is gone.
 
-![Glove software, from the sensors to the radio packet](images/glove_software.png)
+![Glove software, from the sensors to the ESP-NOW packet](images/glove_software.png)
 
 ### On the rover
 
@@ -114,11 +110,16 @@ Direction is `0` neutral, `1` forward or `2` reverse. Steering is `0` centre, `1
 
 ## Hardware
 
-<p align="center">
-  <img src="images/rover_front.jpg" alt="The rover from the front, with a rubber duck on board" width="32%">
-  <img src="images/glove_top.jpg" alt="The sensor glove from above" width="32%">
-  <img src="images/rover_back.jpg" alt="The rover from the back, showing its battery pack" width="32%">
-</p>
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="images/rover_side.jpg" alt="The rover from the side, showing its boards and blue wheels" width="100%"><br><b>Side:</b> Nucleo, motor driver and breadboard</td>
+    <td align="center" width="50%"><img src="images/rover_top.jpg" alt="The rover from above" width="100%"><br><b>Top:</b> sensor at the front, boards at the back</td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="images/rover_front.jpg" alt="The front of the rover with its light, distance sensor and rubber duck" width="100%"><br><b>Front:</b> light, distance sensor and co-pilot</td>
+    <td align="center" width="50%"><img src="images/glove_top.jpg" alt="The sensor glove from above" width="100%"><br><b>Glove:</b> a sensor linked to each finger</td>
+  </tr>
+</table>
 
 | Part | Used for |
 |---|---|
@@ -192,12 +193,6 @@ Change `ROVER_MODE` at the top of [`freertos.c`](Core/Src/freertos.c) to test ea
 | `5` | Distance sensor |
 | `6` | Link from the NodeMCU |
 
-## Why we built it
-
-Robots get sent where people can't go, and one crash or lost signal can end the mission. In 2017, a robot inspecting a damaged reactor at Fukushima Daiichi [got stuck about 3 metres from its target and was left inside](https://world-nuclear-news.org/articles/robot-surveys-fukushima-daiichi-containment-vessel).
-
-Gesture Rover is a small take on that kind of robot. It handles walls and lost signals by itself, and you can drive it while wearing a glove, with your other hand free.
-
 ## Files
 
 | Path | Contents |
@@ -212,6 +207,8 @@ Gesture Rover is a small take on that kind of robot. It handles walls and lost s
 
 ## Team
 
-- Mustafa Al-Abdullah
-- Raghav Arya
-- Sameer Ahmed
+| Name | Email |
+|---|---|
+| Mustafa Al-Abdullah | [b00098830@aus.edu](mailto:b00098830@aus.edu) |
+| Raghav Arya | [b00101969@aus.edu](mailto:b00101969@aus.edu) |
+| Sameer Ahmed | [b00099777@aus.edu](mailto:b00099777@aus.edu) |
