@@ -28,9 +28,9 @@ Point one finger and the rover drives forward. Two fingers, and it backs up. Rol
 
 ## What it does
 
-- **Reads your hand** with a sensor on each finger and a motion sensor on the wrist.
-- **Drives wirelessly** using ESP-NOW communication from the glove's ESP32, 20 times a second. No router or phone needed.
-- **Stops at walls.** If something is closer than 20 cm, it refuses to go forward. You can still steer and reverse out.
+- **Reads your hand** with a sensor on each finger and a motion sensor on the back of the hand.
+- **Drives wirelessly.** The glove's ESP32 sends a command 20 times a second using ESP-NOW communication. No router or phone needed.
+- **Stops at walls.** If something is closer than 20 cm, it refuses to go forward until the way is clear past 28 cm. You can still steer and reverse out.
 - **Stops if the signal drops.** After 300 ms without a command, it stops and straightens its wheels.
 - **Shows what it's doing** with a colour light, a driving tune and a warning beep.
 
@@ -42,7 +42,7 @@ Point one finger and the rover drives forward. Two fingers, and it backs up. Rol
 
 | Your hand | Rover | Light |
 |---|---|---|
-| Index finger up | Drives forward and plays a tune | Green |
+| Index finger up, middle finger down | Drives forward and plays a tune | Green |
 | Index and middle fingers up, thumb in | Drives backward and plays a tune | Yellow |
 | Open hand, fist or any other shape | Neutral, the motor is off | Blue |
 | Wrist rolled more than 20° | Front wheels turn that way | No change |
@@ -64,14 +64,14 @@ Three boards share the job. The glove's ESP32 reads your hand and sends commands
 The ESP32 reads all five fingers and the wrist angle every 20 ms.
 
 - **Fingers:** a hand shape only counts after 3 matching readings in a row, so passing through another shape doesn't trigger it.
-- **Wrist:** the gyroscope gives a fast response and the accelerometer keeps it from drifting. Turning starts past 20° and ends inside 12°, so the wheels don't flicker between the two.
-- **ESP-NOW communication:** the ESP32 sends a command every 50 ms, even in neutral. Silence can then only mean one thing: the glove is gone.
+- **Wrist:** the gyroscope gives a fast response and the accelerometer keeps it from drifting. Turning starts past 20° and ends inside 12°, so the wheels don't flicker when your hand is near the limit.
+- **ESP-NOW communication:** the ESP32 sends a command every 50 ms, even in neutral. If the commands stop, the rover knows it has lost the glove.
 
 ![Glove software, from the sensors to the ESP-NOW packet](images/glove_software.png)
 
 ### On the rover
 
-The STM32 chooses one of five states each time a command arrives.
+The STM32 chooses one of five states each time a command arrives, or every 50 ms if none does.
 
 ![State diagram showing what the rover does with each command](images/state_machine.png)
 
@@ -113,7 +113,7 @@ Direction is `0` neutral, `1` forward or `2` reverse. Steering is `0` centre, `1
 <table>
   <tr>
     <td align="center" width="50%"><img src="images/rover_side.jpg" alt="The rover from the side, showing its boards and blue wheels" width="100%"><br><b>Side:</b> Nucleo, motor driver and breadboard</td>
-    <td align="center" width="50%"><img src="images/rover_top.jpg" alt="The rover from above" width="100%"><br><b>Top:</b> sensor at the front, boards at the back</td>
+    <td align="center" width="50%"><img src="images/rover_top.jpg" alt="The rover from above" width="100%"><br><b>Top:</b> distance sensor at the front, Nucleo and motor driver at the back</td>
   </tr>
   <tr>
     <td align="center" width="50%"><img src="images/rover_front.jpg" alt="The front of the rover with its light, distance sensor and rubber duck" width="100%"><br><b>Front:</b> light, distance sensor and co-pilot</td>
@@ -130,7 +130,7 @@ Direction is `0` neutral, `1` forward or `2` reverse. Steering is `0` centre, `1
 | MG996R servo | Front-wheel steering |
 | HC-SR04 | Measures the distance ahead |
 | RGB LED and KY-006 buzzer | Light and sound |
-| USB power bank | Powers the Nucleo, servo and sensors |
+| USB power bank | Powers the Nucleo, which powers the servo, the distance sensor and the L298N's logic |
 | 4 AA batteries | Power the motor and the NodeMCU |
 
 ### Wiring
@@ -165,7 +165,7 @@ The glove comes already wired. This shows which ESP32 pins its sensors use.
 You need [STM32CubeIDE](https://www.st.com/en/development-tools/stm32cubeide.html) and the [Arduino IDE](https://www.arduino.cc/en/software) with the ESP32 and ESP8266 board packages. No extra Arduino libraries are needed.
 
 1. **Upload the bridge.** Open `F2_rover_bridge_nodemcu.ino`, choose the board **NodeMCU 1.0 (ESP-12E Module)** and upload. Keep the D4 wire unplugged while uploading.
-2. **Copy its address.** Open the Serial Monitor at 115200 baud. It prints a line starting with `uint8_t ROVER_MAC[6]`.
+2. **Copy its address.** Open the Serial Monitor at 115200 baud. Copy the part that starts with `uint8_t ROVER_MAC[6]`, up to the semicolon.
 3. **Upload the glove.** Open `F1_glove_final.ino`, replace its `ROVER_MAC` line with yours, choose **ESP32 Dev Module** and upload.
 4. **Flash the rover.** In STM32CubeIDE, go to **File > Import > Existing Projects into Workspace**, pick this folder, then build and run it on the Nucleo.
 
@@ -177,7 +177,7 @@ The glove calibrates each time you switch it on. Watch its light:
 2. **Slow blinking:** make a fist.
 3. **Solid for a second:** you're ready to drive.
 
-Press **K1** on the glove to calibrate again at any time.
+Press **K1** on the glove to calibrate again at any time. The glove sends nothing while it calibrates, so the rover stops until it's done.
 
 ### Testing one part at a time
 
